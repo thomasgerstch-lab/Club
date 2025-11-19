@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Soccer Team Guessing Game</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 900px; margin: auto; padding: 20px; }
+  img { max-width: 120px; margin: 10px 0; display: block; }
+  input, button { font-size: 1em; padding: 8px; margin-top: 10px; }
+  .clue { margin-bottom: 20px; }
+  .score { font-weight: bold; margin-top: 20px; }
+  .message { margin-top: 10px; font-weight: bold; }
+  .progress { font-size: 0.95em; color: #555; margin-bottom: 8px; }
+  .team-list-note { font-size: 0.85em; color: #666; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Soccer Team Guessing Game</h1>
+<div id="game">
+
+  <div id="progress" class="progress"></div>
+
+  <div id="clue-container" class="clue">
+    <!-- Clue will be loaded here -->
+  </div>
+
+  <input type="text" id="guess-input" placeholder="Enter your guess here" />
+  <button id="submit-btn">Submit Guess</button>
+
+  <div id="message" class="message"></div>
+  <div id="score" class="score">Score: 0</div>
+  <div class="team-list-note">Teams included: UEFA Champions League 2025–26 group stage (36 teams).</div>
+
+</div>
+
+<script>
+  // Use Wikimedia Special:FilePath URLs which redirect to the actual image files.
+  const wp = (filename) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}`;
+
+  const teams = [
+    { name: "Liverpool", aliases: ["liverpool", "lfc"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "City famous for The Beatles and Anfield.", badge: wp('Liverpool_FC.svg') },
+    { name: "Arsenal", aliases: ["arsenal", "the gunners"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "North London club with the Emirates Stadium.", badge: wp('Arsenal_FC.svg') },
+    { name: "Manchester City", aliases: ["manchester city", "man city", "mancity", "city"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "Blue side from Manchester, multiple-time recent champions.", badge: wp('Manchester_City_FC_badge.svg') },
+    { name: "Chelsea", aliases: ["chelsea", "the blues"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "West London club that plays at Stamford Bridge.", badge: wp('Chelsea_FC.svg') },
+    { name: "Tottenham Hotspur", aliases: ["tottenham", "spurs", "tottenham hotspur"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "North London club nicknamed Spurs.", badge: wp('Tottenham_Hotspur.svg') },
+    { name: "Newcastle United", aliases: ["newcastle", "nufc"], countryFlag: wp('Flag_of_the_United_Kingdom.svg'), cityClue: "Tyneside club with black-and-white stripes and passionate fans.", badge: wp('Newcastle_United_crest.svg') },
+
+    { name: "Barcelona", aliases: ["barca", "barça", "fc barcelona"], countryFlag: wp('Flag_of_Spain.svg'), cityClue: "City famous for Gaudí architecture.", badge: wp('FC_Barcelona_%28crest%29.svg') },
+    { name: "Real Madrid", aliases: ["real madrid", "real"], countryFlag: wp('Flag_of_Spain.svg'), cityClue: "Spanish capital club with multiple Champions League titles.", badge: wp('Real_Madrid_CF.svg') },
+    { name: "Atlético Madrid", aliases: ["atletico madrid", "atleti"], countryFlag: wp('Flag_of_Spain.svg'), cityClue: "Madrid club known for its red-and-white stripes and defensive grit.", badge: wp('Atletico_Madrid_2017_logo.png') },
+    { name: "Athletic Club", aliases: ["athletic club", "athletic bilbao", "athletic"], countryFlag: wp('Flag_of_Spain.svg'), cityClue: "Basque club famous for local-player policy (Bilbao).", badge: wp('Athletic_Club_logo.svg') },
+    { name: "Villarreal", aliases: ["villarreal", "the yellow submarines"], countryFlag: wp('Flag_of_Spain.svg'), cityClue: "Spanish club nicknamed the Yellow Submarine.", badge: wp('Villarreal_CF_logo.png') },
+
+    { name: "Bayern München", aliases: ["bayern", "bayern munich", "bayern münchen"], countryFlag: wp('Flag_of_Germany.svg'), cityClue: "German giants from Munich.", badge: wp('FC_Bayern_Muenchen_logo_(2017).svg') },
+    { name: "Bayer Leverkusen", aliases: ["leverkusen", "bayer leverkusen"], countryFlag: wp('Flag_of_Germany.svg'), cityClue: "German club known for attacking football from Leverkusen.", badge: wp('Bayer_04_Leverkusen_logo.svg') },
+    { name: "Eintracht Frankfurt", aliases: ["eintracht frankfurt", "frankfurt"], countryFlag: wp('Flag_of_Germany.svg'), cityClue: "German club with passionate fans from Frankfurt.", badge: wp('Eintracht_Frankfurt_Logo_2020.svg') },
+    { name: "Borussia Dortmund", aliases: ["dortmund", "borussia dortmund", "bvb"], countryFlag: wp('Flag_of_Germany.svg'), cityClue: "Black and yellow club from Dortmund (Signal Iduna Park).", badge: wp('Borussia_Dortmund_logo.svg') },
+
+    { name: "Inter Milan", aliases: ["inter", "internazionale", "inter milan"], countryFlag: wp('Flag_of_Italy.svg'), cityClue: "Milan club sharing the city with AC Milan.", badge: wp('Inter_Milan_logo_2021.svg') },
+    { name: "Atalanta", aliases: ["atalanta"], countryFlag: wp('Flag_of_Italy.svg'), cityClue: "Italian club from Bergamo, known for strong youth development and attacking play.", badge: wp('Atalanta_BC_logo.svg') },
+    { name: "Juventus", aliases: ["juventus", "juve"], countryFlag: wp('Flag_of_Italy.svg'), cityClue: "Turin-based Italian club with black-and-white stripes.", badge: wp('Juventus_FC_2017_logo.svg') },
+    { name: "Napoli", aliases: ["napoli"], countryFlag: wp('Flag_of_Italy.svg'), cityClue: "Southern Italian club from Naples, known for passionate supporters.", badge: wp('SSC_Napoli_logo.svg') },
+
+    { name: "Paris Saint-Germain", aliases: ["psg", "paris saint-germain", "paris"], countryFlag: wp('Flag_of_France.svg'), cityClue: "French capital club with superstar players.", badge: wp('Paris_Saint-Germain_F.C..svg') },
+    { name: "Marseille", aliases: ["marseille", "olympique de marseille", "om"], countryFlag: wp('Flag_of_France.svg'), cityClue: "Historic French port city club with passionate fanbase.", badge: wp('Olympique_de_Marseille_logo.svg') },
+    { name: "Monaco", aliases: ["monaco", "as monaco"], countryFlag: wp('Flag_of_Monaco.svg'), cityClue: "Club from the principality on the French Riviera.", badge: wp('AS_Monaco_FC_logo.svg') },
+
+    { name: "Ajax", aliases: ["ajax", "ajax amsterdam"], countryFlag: wp('Flag_of_the_Netherlands.svg'), cityClue: "Dutch club famous for youth academy in Amsterdam.", badge: wp('Ajax_Amsterdam_logo.svg') },
+    { name: "PSV Eindhoven", aliases: ["psv", "psv eindhoven"], countryFlag: wp('Flag_of_the_Netherlands.svg'), cityClue: "Dutch club from Eindhoven with a strong European history.", badge: wp('PSV_Eindhoven.svg') },
+
+    { name: "Sporting CP", aliases: ["sporting", "sporting cp", "sporting lisbon"], countryFlag: wp('Flag_of_Portugal.svg'), cityClue: "Portuguese club from Lisbon known for developing talent.", badge: wp('Sporting_Clube_de_Portugal_logo.svg') },
+    { name: "Benfica", aliases: ["benfica", "sl benfica"], countryFlag: wp('Flag_of_Portugal.svg'), cityClue: "Major Lisbon club with a big European history.", badge: wp('SL_Benfica_logo.svg') },
+
+    { name: "Union Saint-Gilloise", aliases: ["union saint-gilloise", "union sg"], countryFlag: wp('Flag_of_Belgium.svg'), cityClue: "Belgian club from Brussels area with historic roots.", badge: wp('Union_Saint-Gilloise_logo.svg') },
+    { name: "Club Brugge", aliases: ["club brugge", "brugge"], countryFlag: wp('Flag_of_Belgium.svg'), cityClue: "Belgian club from the medieval city Bruges.", badge: wp('Club_Brugge_KV_logo.svg') },
+
+    { name: "Galatasaray", aliases: ["galatasaray"], countryFlag: wp('Flag_of_Turkey.svg'), cityClue: "Istanbul club with a huge fanbase and iconic yellow-red colours.", badge: wp('Galatasaray_S.K._logo.svg') },
+
+    { name: "Slavia Praha", aliases: ["slavia praha", "slavia prague"], countryFlag: wp('Flag_of_the_Czech_Republic.svg'), cityClue: "Top Czech club from Prague.", badge: wp('Slavia_Prague_logo.svg') },
+
+    { name: "Olympiacos", aliases: ["olympiacos"], countryFlag: wp('Flag_of_Greece.svg'), cityClue: "Greek club from Piraeus, dominant in domestic competition.", badge: wp('Olympiacos_FC_logo.svg') },
+
+    { name: "Qarabağ", aliases: ["qarabag", "qarabağ"], countryFlag: wp('Flag_of_Azerbaijan.svg'), cityClue: "Azerbaijani club known for continental competition appearances.", badge: wp('Qarabag_FK_logo.svg') },
+
+    { name: "F.C. Copenhagen", aliases: ["copenhagen", "fc copenhagen", "fc københavn"], countryFlag: wp('Flag_of_Denmark.svg'), cityClue: "Danish capital club, often in European competitions.", badge: wp('Fc_copenhagen.svg') },
+
+    { name: "Bodø/Glimt", aliases: ["bodo glimt", "bodø/glimt", "bodø glimt"], countryFlag: wp('Flag_of_Norway.svg'), cityClue: "Norwegian club from the Arctic circle known for exciting football.", badge: wp('Bod%C3%B8-Glimt_logo.svg') },
+
+    { name: "Kairat Almaty", aliases: ["kairat", "kairat almaty"], countryFlag: wp('Flag_of_Kazakhstan.svg'), cityClue: "Club from Almaty in Kazakhstan.", badge: wp('FC_Kairat_logo.svg') },
+
+    { name: "Pafos", aliases: ["pafos"], countryFlag: wp('Flag_of_Cyprus.svg'), cityClue: "Cypriot club playing in Paphos.", badge: wp('Pafos_FC_logo.svg') }
+  ];
+
+  // Defensive: if no teams, show a message and disable everything
+  if (!Array.isArray(teams) || teams.length === 0) {
+    document.getElementById('clue-container').innerHTML = '<p>No teams configured. Add teams to the teams array.</p>';
+    document.getElementById('guess-input').disabled = true;
+    document.getElementById('submit-btn').disabled = true;
+  }
+
+  let currentTeamIndex = 0;
+  let currentClue = 0;
+  let score = 0;
+
+  const clueContainer = document.getElementById("clue-container");
+  const guessInput = document.getElementById("guess-input");
+  const submitBtn = document.getElementById("submit-btn");
+  const messageDiv = document.getElementById("message");
+  const scoreDiv = document.getElementById("score");
+  const progressDiv = document.getElementById("progress");
+
+  function normalizeText(s) {
+    if (!s) return '';
+    return (s || '').normalize ? s.normalize('NFD').replace(/[
+    u0300-
+    u036f]/g, '') : s;
+  }
+
+  function updateProgress() {
+    progressDiv.textContent = `Team ${Math.min(currentTeamIndex + 1, teams.length)} of ${teams.length}`;
+  }
+
+  function imgTag(src, alt) {
+    if (!src) return '';
+    return `<img src="${src}" alt="${alt}" onerror="this.style.display='none'"/>`;
+  }
+
+  function showClue() {
+    guessInput.value = "";
+    messageDiv.textContent = "";
+    updateProgress();
+    const team = teams[currentTeamIndex];
+
+    if (!team) return;
+
+    if (currentClue === 0) {
+      const flagHtml = imgTag(team.countryFlag, "Country Flag");
+      clueContainer.innerHTML = `<p>Clue 1: What country is this team from?</p>${flagHtml}`;
+    } else if (currentClue === 1) {
+      clueContainer.innerHTML = `<p>Clue 2: City clue - ${team.cityClue}</p>`;
+    } else if (currentClue === 2) {
+      const badgeHtml = imgTag(team.badge, "Team Badge");
+      clueContainer.innerHTML = `<p>Clue 3: What team has this badge?</p>${badgeHtml}`;
+    } else {
+      messageDiv.textContent = "Game over! Congratulations!";
+      guessInput.disabled = true;
+      submitBtn.disabled = true;
+    }
+
+    guessInput.focus();
+  }
+
+  function isMatch(guess, team) {
+    const g = normalizeText(guess.trim().toLowerCase());
+    if (!g) return false;
+    const teamName = normalizeText(team.name.toLowerCase());
+    if (g === teamName) return true;
+    if (team.aliases && Array.isArray(team.aliases)) {
+      for (const a of team.aliases) {
+        if (g === normalizeText(a.toLowerCase())) return true;
+      }
+    }
+    if (g.length >= 4 && teamName.includes(g)) return true;
+    return false;
+  }
+
+  function checkGuess() {
+    const rawGuess = guessInput.value;
+    if (!rawGuess || rawGuess.trim() === "") {
+      messageDiv.textContent = "Please enter a guess before submitting.";
+      return;
+    }
+
+    const team = teams[currentTeamIndex];
+    if (!team) return;
+
+    if (isMatch(rawGuess, team)) {
+      const pointsArray = [30, 20, 10];
+      const points = pointsArray[currentClue] || 0;
+      score += points;
+      scoreDiv.textContent = `Score: ${score}`;
+      messageDiv.textContent = `Correct! You earned ${points} points.`;
+      currentTeamIndex++;
+      currentClue = 0;
+
+      if (currentTeamIndex >= teams.length) {
+        clueContainer.innerHTML = "<p>No more teams to guess. Thanks for playing!</p>";
+        guessInput.disabled = true;
+        submitBtn.disabled = true;
+        updateProgress();
+      } else {
+        setTimeout(showClue, 1200);
+      }
+    } else {
+      currentClue++;
+      if (currentClue > 2) {
+        messageDiv.textContent = `Sorry, no more clues. The team was ${team.name}.`;
+        currentTeamIndex++;
+        currentClue = 0;
+
+        if (currentTeamIndex >= teams.length) {
+          clueContainer.innerHTML = "<p>No more teams to guess. Thanks for playing!</p>";
+          guessInput.disabled = true;
+          submitBtn.disabled = true;
+          updateProgress();
+        } else {
+          setTimeout(showClue, 1600);
+        }
+      } else {
+        messageDiv.textContent = "Incorrect, here is the next clue.";
+        setTimeout(showClue, 600);
+      }
+    }
+  }
+
+  submitBtn.addEventListener("click", checkGuess);
+
+  guessInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      checkGuess();
+    }
+  });
+
+  showClue();
+</script>
+
+</body>
+</html>
