@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Soccer Team Guessing Game</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; }
+  img { max-width: 100px; margin: 10px 0; }
+  input, button { font-size: 1em; padding: 8px; margin-top: 10px; }
+  .clue { margin-bottom: 20px; }
+  .score { font-weight: bold; margin-top: 20px; }
+  .message { margin-top: 10px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Soccer Team Guessing Game</h1>
+<div id="game">
+
+  <div id="clue-container" class="clue">
+    <!-- Clue will be loaded here -->
+  </div>
+
+  <input type="text" id="guess-input" placeholder="Enter your guess here" />
+  <button id="submit-btn">Submit Guess</button>
+
+  <div id="message" class="message"></div>
+  <div id="score" class="score">Score: 0</div>
+
+</div>
+
+<script>
+  // Example team data - you can add more teams or replace these clues
+  const teams = [
+    {
+      name: "Barcelona",
+      countryFlag: "https://upload.wikimedia.org/wikipedia/en/4/47/Flag_of_Spain.svg",
+      cityClue: "This city is famous for Gaudí architecture.",
+      badge: "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg"
+    },
+    {
+      name: "Manchester United",
+      countryFlag: "https://upload.wikimedia.org/wikipedia/en/a/ae/Flag_of_the_United_Kingdom.svg",
+      cityClue: "This city is known as the 'Capital of the North' in England.",
+      badge: "https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg"
+    }
+  ];
+
+  let currentTeamIndex = 0;
+  let currentClue = 0;
+  let score = 0;
+
+  const clueContainer = document.getElementById("clue-container");
+  const guessInput = document.getElementById("guess-input");
+  const submitBtn = document.getElementById("submit-btn");
+  const messageDiv = document.getElementById("message");
+  const scoreDiv = document.getElementById("score");
+
+  function showClue() {
+    guessInput.value = "";
+    messageDiv.textContent = "";
+    const team = teams[currentTeamIndex];
+
+    if (currentClue === 0) {
+      clueContainer.innerHTML = `<p>Clue 1: What country is this team from?</p><img src="${team.countryFlag}" alt="Country Flag" />`;
+    } else if (currentClue === 1) {
+      clueContainer.innerHTML = `<p>Clue 2: City clue - ${team.cityClue}</p>`;
+    } else if (currentClue === 2) {
+      clueContainer.innerHTML = `<p>Clue 3: What team has this badge?</p><img src="${team.badge}" alt="Team Badge" />`;
+    } else {
+      // No more clues - move to next team or reset
+      messageDiv.textContent = "Game over! Congratulations!";
+      guessInput.disabled = true;
+      submitBtn.disabled = true;
+    }
+  }
+
+  function checkGuess() {
+    const guess = guessInput.value.trim().toLowerCase();
+    const teamName = teams[currentTeamIndex].name.toLowerCase();
+
+    if (guess === teamName) {
+      // Award points based on clue number (first clue higher points)
+      const pointsArray = [30, 20, 10];
+      score += pointsArray[currentClue];
+      scoreDiv.textContent = `Score: ${score}`;
+      messageDiv.textContent = `Correct! You earned ${pointsArray[currentClue]} points.`;
+      currentTeamIndex++;
+      currentClue = 0;
+
+      if (currentTeamIndex >= teams.length) {
+        clueContainer.innerHTML = "<p>No more teams to guess. Thanks for playing!</p>";
+        guessInput.disabled = true;
+        submitBtn.disabled = true;
+      } else {
+        setTimeout(() => {
+          showClue();
+        }, 1500);
+      }
+    } else {
+      currentClue++;
+      if (currentClue > 2) {
+        messageDiv.textContent = `Sorry, no more clues. The team was ${teams[currentTeamIndex].name}.`;
+        currentTeamIndex++;
+        currentClue = 0;
+
+        if (currentTeamIndex >= teams.length) {
+          clueContainer.innerHTML = "<p>No more teams to guess. Thanks for playing!</p>";
+          guessInput.disabled = true;
+          submitBtn.disabled = true;
+        } else {
+          setTimeout(() => {
+            showClue();
+          }, 2000);
+        }
+      } else {
+        messageDiv.textContent = "Incorrect, here is the next clue.";
+        showClue();
+      }
+    }
+  }
+
+  submitBtn.addEventListener("click", checkGuess);
+
+  // Start game
+  showClue();
+</script>
+
+</body>
+</html>
+
